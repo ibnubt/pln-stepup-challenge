@@ -2,7 +2,7 @@ import Link from "next/link";
 import { getScores } from "@/lib/data";
 import { Card, CardContent, CardHeader, CardTitle, SectionLabel } from "@/components/ui/card";
 import { ThemeToggle } from "@/components/ui/theme-toggle";
-import { fmt, dateLabel, dateShift } from "@/lib/utils";
+import { fmt, dateLabel, dateLabelLong, dateShift } from "@/lib/utils";
 import {
   POINTS_UP_PER_FLOOR,
   POINTS_DOWN_PER_FLOOR,
@@ -67,6 +67,14 @@ export default async function MetodologiPage() {
   const k = s.kpi;
   const v2 = s.rules === "v2"; // aturan periode berjalan
   const since = s.rulesV2Start; // tanggal mulai aturan v2 (null = belum aktif)
+  const sc = s.scheme;
+  const resetTxt = (d: number) => (d === 1 ? "reset tiap tanggal 1 (bulan kalender)" : `reset tiap tanggal ${d} (tanggal ${d} sampai ${d - 1} bulan berikutnya)`);
+  const periodeTxt =
+    sc.pauseStart && sc.newStart
+      ? `Sampai ${dateLabelLong(dateShift(sc.pauseStart, -1))}: ${resetTxt(sc.resetDay)}. ` +
+        `${dateLabelLong(sc.pauseStart)} sampai ${dateLabelLong(dateShift(sc.newStart, -1))}: jeda, tap tidak dihitung dan layar menampilkan hasil akhir periode terakhir. ` +
+        `Mulai ${dateLabelLong(sc.newStart)}: ${resetTxt(sc.newResetDay)}. Leaderboard mulai dari 0 di awal tiap periode.`
+      : `${resetTxt(sc.resetDay)}. Leaderboard mulai dari 0 di awal tiap periode.`;
   const gedung = BUILDINGS.map((b) => `${b.name} ${b.levels[0]}–${b.levels[b.levels.length - 1]}`).join(" · ");
 
   return (
@@ -130,7 +138,7 @@ export default async function MetodologiPage() {
           <Row k="Tap RFID reader tangga" v="dari sistem access-control (DB). Tiap tap = 1 pegawai menyentuh reader di 1 lantai · field: waktu, id pegawai, lantai, device, kind (stair/lift)" />
           <Row k="Pegawai" v="id/NIP, nama, unit (organisasi: PLN / TAD / ICON …), nomor kartu" />
           <Row k="Reader tangga" v="Gedung Utama: Tangga Darurat Tengah, 18 reader (B2–LT16) · Gedung 1: Tangga Darurat Timur, 9 reader (LT1–LT9). Gedung ditentukan dari nama reader (diawali &quot;GD 1&quot; = Gedung 1)" />
-          <Row k="Periode (rentang data)" v="siklus bulanan — RESET tiap tanggal 23 (23 s/d 22 bln berikutnya); leaderboard mulai 0 tiap tgl 23. Diatur via RESET_DAY (default: bulan kalender)" />
+          <Row k="Periode (rentang data)" v={periodeTxt} />
           <Row k="Data dikecualikan" v="kartu tak dikenal / belum enroll (nama kosong atau nama = nomor kartu) — TIDAK dihitung & TIDAK ditampilkan di leaderboard, KPI, maupun peta" />
           <p className="pt-1">
             Model gedung: <b className="text-foreground">{gedung}</b>. Kode lantai sama di kedua gedung; sesi dan peta

@@ -5,6 +5,7 @@ import { BoardFloorMap } from "@/components/display/board-floormap";
 import { AutoRefresh } from "@/components/display/auto-refresh";
 import { FitScreen } from "@/components/display/fit-screen";
 import { periodLabel } from "@/lib/utils";
+import { LiveBadge } from "@/components/display/schedule-notice";
 
 export const dynamic = "force-dynamic";
 
@@ -29,13 +30,7 @@ export default async function DisplayPage({ searchParams }: { searchParams: { mo
               </p>
             </div>
           </div>
-          <span className="flex items-center gap-2.5 rounded-xl border border-[hsl(var(--success))]/30 bg-[hsl(var(--success))]/10 px-5 py-3 text-lg font-semibold text-[hsl(var(--success))]">
-            <span className="relative flex h-3 w-3">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[hsl(var(--success))] opacity-75" />
-              <span className="relative inline-flex h-3 w-3 rounded-full bg-[hsl(var(--success))]" />
-            </span>
-            LIVE
-          </span>
+          <LiveBadge phase={s.phase} size="lg" />
         </header>
 
         <div className="h-[200px] shrink-0">

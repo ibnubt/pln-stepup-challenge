@@ -70,6 +70,55 @@ export function dateLabel(d: string): string {
   return `${dd} ${BULAN_SHORT[m - 1]} ${y}`;
 }
 
+/** Label tanggal panjang "YYYY-MM-DD" → "22 Desember 2026" (untuk pengumuman). */
+export function dateLabelLong(d: string): string {
+  const [y, m, dd] = d.split("-").map(Number);
+  return `${dd} ${BULAN_ID[m - 1]} ${y}`;
+}
+
+// ---- Skema periode bertahap ----
+// Sampai sebelum `newStart`: siklus reset tiap `resetDay` (mis. 23 → 22 bln berikutnya).
+// Mulai `newStart`: siklus reset tiap `newResetDay` (mis. 1 = bulan kalender).
+// `pauseStart` s/d sehari sebelum `newStart`: JEDA — tap tidak dihitung, layar menampilkan
+// hasil akhir periode terakhir (dibekukan). Tanpa `newStart`, jeda berlaku seterusnya.
+export interface PeriodScheme {
+  resetDay: number;
+  pauseStart: string | null; // "YYYY-MM-DD" atau null
+  newStart: string | null; // "YYYY-MM-DD" atau null
+  newResetDay: number;
+}
+export const simpleScheme = (resetDay: number): PeriodScheme => ({ resetDay, pauseStart: null, newStart: null, newResetDay: resetDay });
+
+/** true bila tanggal berada di masa jeda (tidak dihitung). */
+export function inPause(date: string, s: PeriodScheme): boolean {
+  return !!s.pauseStart && date >= s.pauseStart && (!s.newStart || date < s.newStart);
+}
+/** Kunci periode "YYYY-MM" untuk sebuah tanggal, sesuai skema yang berlaku pada tanggal itu. */
+export function periodKeyOf(date: string, s: PeriodScheme): string {
+  return cycleKeyOf(date, s.newStart && date >= s.newStart ? s.newResetDay : s.resetDay);
+}
+/** Jendela periode dari kunci; periode skema lama dipotong sehari sebelum `newStart`. */
+export function periodWindow(key: string, s: PeriodScheme): { start: string; end: string } {
+  const isNew = !!s.newStart && key >= s.newStart.slice(0, 7);
+  const w = cycleWindow(key, isNew ? s.newResetDay : s.resetDay);
+  if (!isNew && s.newStart && w.end >= s.newStart) w.end = dateShift(s.newStart, -1);
+  return w;
+}
+export function periodLabelOf(key: string, s: PeriodScheme): string {
+  const { start, end } = periodWindow(key, s);
+  return periodLabel(start, end);
+}
+/** Periode yang ditampilkan "sekarang": saat jeda = periode terakhir sebelum jeda (hasil akhir). */
+export function currentPeriodKey(today: string, s: PeriodScheme): string {
+  return inPause(today, s) ? periodKeyOf(dateShift(s.pauseStart!, -1), s) : periodKeyOf(today, s);
+}
+/** Tahap jadwal hari ini: "pre" = sebelum jeda (pengumuman), "pause" = jeda, "normal" = lainnya. */
+export function schedulePhase(today: string, s: PeriodScheme): "pre" | "pause" | "normal" {
+  if (inPause(today, s)) return "pause";
+  if (s.pauseStart && today < s.pauseStart) return "pre";
+  return "normal";
+}
+
 /** Label periode langsung dari kunci siklus + resetDay. */
 export function cycleLabel(key: string, resetDay: number): string {
   const { start, end } = cycleWindow(key, resetDay);

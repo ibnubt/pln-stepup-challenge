@@ -6,6 +6,7 @@ import { AutoRefresh } from "@/components/display/auto-refresh";
 import { FitScreen } from "@/components/display/fit-screen";
 import { RunningText } from "@/components/display/running-text";
 import { periodLabel } from "@/lib/utils";
+import { ScheduleNotice, LiveBadge } from "@/components/display/schedule-notice";
 
 export const dynamic = "force-dynamic";
 
@@ -30,14 +31,10 @@ export default async function KioskPage({ searchParams }: { searchParams: { mont
               </p>
             </div>
           </div>
-          <span className="flex items-center gap-2.5 rounded-xl border border-[hsl(var(--success))]/30 bg-[hsl(var(--success))]/10 px-4 py-2.5 text-base font-semibold text-[hsl(var(--success))]">
-            <span className="relative flex h-3 w-3">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[hsl(var(--success))] opacity-75" />
-              <span className="relative inline-flex h-3 w-3 rounded-full bg-[hsl(var(--success))]" />
-            </span>
-            LIVE
-          </span>
+          <LiveBadge phase={s.phase} size="md" />
         </header>
+
+        <ScheduleNotice phase={s.phase} scheme={s.scheme} />
 
         <div className="h-[440px] shrink-0">
           <BoardKpis kpi={s.kpi} className="grid-cols-2" />

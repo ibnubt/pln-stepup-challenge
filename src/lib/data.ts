@@ -1,6 +1,7 @@
 import tapsRaw from "@/data/taps.json";
 import employeesRaw from "@/data/employees.json";
 import { computeScores, computeRangeRecap, resolveCardAliases, type Tap, type Employee } from "./scoring";
+import { periodScheme, rulesV2Start } from "./schedule";
 
 // Sumber data:
 //   default        → JSON demo (src/data/*.json) — statis, tanpa DB
@@ -48,7 +49,8 @@ export async function getScores(month?: string) {
     month,
     programStart: process.env.PROGRAM_START,
     resetDay: Number(process.env.RESET_DAY) || 1,
-    rulesV2Start: process.env.RULES_V2_START,
+    scheme: periodScheme(), // jeda 23-31 Des 2026, periode bulanan mulai 1 Jan 2027 (lihat schedule.ts)
+    rulesV2Start: rulesV2Start() ?? undefined,
   });
   scoreCache.set(key, { rawAt: raw.at, result });
   return result;
@@ -61,6 +63,7 @@ export async function getRecap(from: string, to: string) {
     from,
     to,
     programStart: process.env.PROGRAM_START,
-    rulesV2Start: process.env.RULES_V2_START,
+    rulesV2Start: rulesV2Start() ?? undefined,
+    scheme: periodScheme(),
   });
 }

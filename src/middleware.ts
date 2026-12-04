@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { AUTH_COOKIE } from "@/lib/auth";
+import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
 
-export function middleware(req: NextRequest) {
-  const authed = req.cookies.get(AUTH_COOKIE)?.value === "1";
+export async function middleware(req: NextRequest) {
+  const authed = await verifySessionToken(req.cookies.get(SESSION_COOKIE)?.value);
   const path = req.nextUrl.pathname;
   // route publik (tanpa login): /login + layar display/kiosk untuk monitor
   const isPublic = path === "/login" || path.startsWith("/display") || path.startsWith("/kiosk");
@@ -18,6 +18,6 @@ export function middleware(req: NextRequest) {
 }
 
 export const config = {
-  // proteksi semua route kecuali aset statis & _next
+  // proteksi semua route kecuali aset statis, _next, dan /api (API memeriksa sesi sendiri)
   matcher: ["/((?!_next|api|favicon.ico|.*\\..*).*)"],
 };

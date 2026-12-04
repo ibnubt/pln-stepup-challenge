@@ -10,12 +10,25 @@ Tiap versi punya git tag `vX.Y.Z`. Cara rilis dan rollback ada di README bagian 
 
 ## [Belum dirilis]
 
-Rencana nomor: 1.1.0. Build uji di DEV: 1.1.0-rc.4.
+Rencana nomor: 2.0.0 (aturan poin berubah, angka tidak sebanding dengan periode sebelumnya). Build uji di DEV: 2.0.0-rc.1.
 
-### Skor (aturan v2)
+### Jadwal program
+- Periode 23 Nov sampai 22 Des 2026 adalah periode terakhir dengan aturan lama. Setelah 22 Des 23.59 hasilnya dibekukan.
+- 23 sampai 31 Des 2026 adalah jeda: tap tidak dihitung, dashboard, display, dan kiosk menampilkan hasil akhir 23 Nov sampai 22 Des.
+- Mulai 1 Jan 2027 periode mengikuti bulan kalender (reset tiap tanggal 1) dengan aturan poin baru.
+- Jadwal tertanam di `src/lib/schedule.ts` sehingga berganti otomatis tanpa menyentuh server. Bisa ditimpa lewat `.env`: `PAUSE_START`, `NEW_PERIOD_START`, `NEW_RESET_DAY`.
+- Kiosk menampilkan pengumuman: sebelum jeda (periode berakhir 22 Des, perhitungan baru mulai 1 Jan) dan selama jeda (periode telah berakhir, layar menampilkan hasil akhir). Selama jeda, badge LIVE di display dan kiosk berganti menjadi HASIL AKHIR.
+
+### Skor (aturan v2, mulai 1 Jan 2027)
 - Check-in harian LT1 sampai LT4 dihapus. Semua sesi tangga yang lolos deteksi sesi langsung dapat poin.
 - Koefisien/multiplier 1,0 sampai 2,0 dihapus. Poin = lantai naik x 100 + lantai turun x 50.
-- Aturan baru berlaku mulai tanggal `RULES_V2_START` di `.env` (isi dengan tanggal awal siklus, mis. 2026-11-23 atau 2026-12-23). Hari sebelumnya tetap memakai aturan lama, sehingga arsip siklus lama dan export lama tidak berubah. Kosong = aturan lama untuk semua hari.
+- Tanggal mulai mengikuti `NEW_PERIOD_START` (1 Jan 2027), bisa ditimpa dengan `RULES_V2_START`. Hari sebelumnya tetap memakai aturan lama, sehingga arsip dan export periode lama tidak berubah.
+- Catatan: dengan aturan baru, selisih juara 1 terhadap juara 10 menyempit (3,44x menjadi 2,71x pada data 23 Okt sampai 22 Nov), tetapi selisih juara 1 terhadap median melebar (95,7x menjadi 160,3x) karena lebih banyak peserta berpoin kecil ikut terhitung.
+
+### Keamanan login
+- Sebelumnya username dan password tertanam di kode halaman login yang dikirim ke browser, ditampilkan sebagai petunjuk di halaman login, dan pemeriksaannya terjadi di browser. Cookie `wellness_auth=1` bisa dipasang manual sehingga dashboard dan export bisa dibuka tanpa password.
+- Sekarang kredensial diperiksa di server (`/api/login`) dan dibaca dari `.env` (`ADMIN_USER`, `ADMIN_PASSWORD`). Sesi berupa cookie HttpOnly yang ditandatangani `AUTH_SECRET`, berlaku 8 jam. Middleware dan export memverifikasi tanda tangan. Petunjuk password dihapus dari halaman login dan README.
+- Bila `ADMIN_PASSWORD` kosong, password lama tetap berlaku agar tidak terkunci saat update. Isi `ADMIN_PASSWORD` dan `AUTH_SECRET` di `.env` saat deploy.
 
 ### Dua gedung
 - Gedung ditentukan dari nama reader: diawali "GD 1" = Gedung 1 (Tangga Darurat Timur, LT1 sampai LT9), selain itu Gedung Utama (Tangga Darurat Tengah, B2 sampai LT16).
@@ -26,8 +39,8 @@ Rencana nomor: 1.1.0. Build uji di DEV: 1.1.0-rc.4.
 - Anak tangga Gedung 1 sementara 27 per lantai, menunggu angka dari GA.
 
 ### Perbaikan data
-- Reader "L9 Tangga Darurat Tengah" sejak 23 Nov 2026 mengirim nomor kartu yang masih bercampur facility code 57 (nomor = kartu asli + 3.735.552), sehingga semua tap LT9 Gedung Utama terbaca sebagai kartu tak dikenal dan dibuang. Saat data dibaca, nomor itu sekarang dipetakan kembali ke pemilik kartunya (`CARD_FC_OFFSETS` di config). Database tidak diubah. Pada data 23 sampai 27 Nov: 540 tap pulih, 104 pegawai bertambah poinnya, tidak ada yang berkurang.
-- Tap yang masuk ACM terlambat sekarang ikut tertarik. Panel reader Gedung 1 (LT1, LT2, LT3, LT7) sempat putus koneksi dan mengirim tap belakangan dengan jam tap asli. Sync hanya membaca tap sesudah titik terakhirnya, sehingga tap itu terlewat: di PROD hanya tercatat 3, 2, 1, 1 tap, padahal di ACM ada 184, 78, 100, 51 (dibuktikan di DEV yang ditarik ulang sejak 22 Nov dari sumber yang sama). Sync sekarang memindai ulang `SYNC_RESCAN_HOURS` (default 72) jam terakhir tiap `SYNC_RESCAN_MIN` (default 15) menit dan saat start, tanpa dobel. Data yang lebih tua dari 72 jam perlu ditarik ulang sekali (mundurkan `sync_state`).
+- Reader "L9 Tangga Darurat Tengah" sejak 23 Nov 2026 mengirim nomor kartu yang masih bercampur facility code 57 (nomor = kartu asli + 3.735.552), sehingga semua tap LT9 Gedung Utama terbaca sebagai kartu tak dikenal dan dibuang. Saat data dibaca, nomor itu sekarang dipetakan kembali ke pemilik kartunya (`CARD_FC_OFFSETS` di config). Database tidak diubah. Pada data 23 sampai 27 Nov: 540 tap pulih, 104 pegawai bertambah poinnya, tidak ada yang berkurang. 10 dari 110 nomor cocok ke lebih dari satu data pegawai (identitas ganda); dipilih yang tap terakhirnya paling baru, jadi bisa salah orang.
+- Tap yang jam-nya lebih tua dari titik sync sekarang ikut tertarik. Tap reader Gedung 1 LT1, LT2, LT3, LT7 terlewat di PROD (3, 2, 1, 1 tap, padahal di ACM ada 184, 78, 100, 51; dibuktikan di DEV yang ditarik ulang sejak 22 Nov dari sumber yang sama). Penyebabnya BELUM pasti: tap masuk ACM terlambat, atau jam reader tertinggal 12 jam (indikasi: satu sesi 22 Nov urutannya LT8 17.27, LT7 05.28, LT6 17.29). Bila jam reader salah, tap tetap tersimpan dengan jam yang salah dan perlu dibetulkan di reader. Sync sekarang memindai ulang `SYNC_RESCAN_HOURS` (default 72) jam terakhir tiap `SYNC_RESCAN_MIN` (default 15) menit dan saat start, tanpa dobel. Data yang lebih tua dari 72 jam perlu ditarik ulang sekali (mundurkan `sync_state`).
 
 ### Tampilan
 - Kartu "Aturan Reward", tooltip Total Poin, detail pegawai, dan halaman metodologi mengikuti aturan periode yang dipilih. Untuk aturan v2: tanpa label check-in, tanpa koefisien, dan tabel badge menggantikan tabel koefisien. Aturan lama tetap terdokumentasi di metodologi.

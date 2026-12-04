@@ -1,28 +1,22 @@
 import ExcelJS from "exceljs";
 import type { NextRequest } from "next/server";
 import { getRecap } from "@/lib/data";
-import { AUTH_COOKIE } from "@/lib/auth";
-import { cycleWindow, cycleKeyOf } from "@/lib/utils";
+import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
+import { periodWindow, currentPeriodKey } from "@/lib/utils";
+import { periodScheme, todayWib } from "@/lib/schedule";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/;
 const YM = /^\d{4}-\d{2}$/;
-const RESET_DAY = Math.min(28, Math.max(1, Number(process.env.RESET_DAY) || 1));
-
-function wibNow() {
-  return new Date(Date.now() + 7 * 3600 * 1000);
-}
-// jendela periode dari kunci siklus "YYYY-MM"
+// jendela periode dari kunci siklus "YYYY-MM" (mengikuti skema periode bertahap)
 function periodBounds(ym: string) {
-  const { start, end } = cycleWindow(ym, RESET_DAY);
+  const { start, end } = periodWindow(ym, periodScheme());
   return { from: start, to: end };
 }
 function currentPeriodBounds() {
-  const n = wibNow();
-  const today = `${n.getUTCFullYear()}-${String(n.getUTCMonth() + 1).padStart(2, "0")}-${String(n.getUTCDate()).padStart(2, "0")}`;
-  return periodBounds(cycleKeyOf(today, RESET_DAY));
+  return periodBounds(currentPeriodKey(todayWib(), periodScheme()));
 }
 
 // warna (ARGB)
@@ -30,7 +24,7 @@ const NAVY = "FF12395B", NAVY2 = "FF1D5286", GOLD = "FFFFC72C", ZEBRA = "FFEEF3F
 
 export async function GET(req: NextRequest) {
   // /api tidak lewat middleware → cek auth di sini (isi rekap = data internal pegawai)
-  if (req.cookies.get(AUTH_COOKIE)?.value !== "1") {
+  if (!(await verifySessionToken(req.cookies.get(SESSION_COOKIE)?.value))) {
     return new Response("Unauthorized", { status: 401 });
   }
   const q = req.nextUrl.searchParams;

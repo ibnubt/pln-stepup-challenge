@@ -20,9 +20,8 @@ npm run build
 npm run start          # PORT=3200 npm run start  (ganti port bila 3000 terpakai)
 ```
 
-**Login (statis, demo):** `admin` / `pln2026` — atur di [`src/lib/auth.ts`](src/lib/auth.ts).
-
-> Ganti login statis dengan SSO/NextAuth untuk produksi. Kredensial hardcode hanya untuk demo.
+**Login:** username dan password diatur di `.env` (`ADMIN_USER`, `ADMIN_PASSWORD`), diperiksa di server.
+Sesi disimpan sebagai cookie HttpOnly bertanda tangan (`AUTH_SECRET`), berlaku 8 jam. Jangan tulis password di dokumen atau repo.
 
 ---
 
@@ -36,7 +35,7 @@ cd pln-stepup-challenge
 
 cp .env.example .env       # isi SOURCE_DATABASE_URL (rpt_trx), atur SYNC_INTERVAL, WEB_PORT
 docker compose up -d --build
-# → http://SERVER:3000  (login admin / pln2026)
+# → http://SERVER:3000  (login sesuai ADMIN_USER / ADMIN_PASSWORD di .env)
 ```
 
 `.env` yang perlu diisi:

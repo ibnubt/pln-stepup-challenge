@@ -4,9 +4,9 @@
 // server menghitung ulang untuk siklus itu. Siklus berjalan = opsi teratas.
 import { useRouter, usePathname } from "next/navigation";
 import { CalendarRange } from "lucide-react";
-import { cycleLabel } from "@/lib/utils";
+import { periodLabelOf, type PeriodScheme } from "@/lib/utils";
 
-export function MonthSelector({ month, available, resetDay }: { month: string; available: string[]; resetDay: number }) {
+export function MonthSelector({ month, available, scheme }: { month: string; available: string[]; scheme: PeriodScheme }) {
   const router = useRouter();
   const pathname = usePathname();
   // pastikan siklus terpilih selalu ada di daftar
@@ -23,7 +23,7 @@ export function MonthSelector({ month, available, resetDay }: { month: string; a
       >
         {opts.map((m) => (
           <option key={m} value={m}>
-            {cycleLabel(m, resetDay)}
+            {periodLabelOf(m, scheme)}
           </option>
         ))}
       </select>

@@ -25,7 +25,7 @@ import {
   isPlnEmployee,
   type Tier,
 } from "./config";
-import { cycleKeyOf, cycleWindow, dateShift } from "./utils";
+import { dateShift, simpleScheme, inPause, periodKeyOf, periodWindow, currentPeriodKey, schedulePhase, type PeriodScheme } from "./utils";
 
 export interface Tap {
   t: string; // "YYYY-MM-DDTHH:mm:ss" (waktu lokal)
@@ -271,7 +271,9 @@ export interface ScoreResult {
   month: string; // kunci siklus yang ditampilkan "YYYY-MM" (bulan tempat siklus dimulai)
   periodStart: string; // tanggal mulai periode "YYYY-MM-DD" (inklusif)
   periodEnd: string; // tanggal akhir periode "YYYY-MM-DD" (inklusif)
-  resetDay: number; // hari reset siklus (1 = bulan kalender)
+  resetDay: number; // hari reset siklus skema lama (1 = bulan kalender)
+  scheme: PeriodScheme; // skema periode bertahap (jeda + periode baru)
+  phase: "pre" | "pause" | "normal"; // tahap jadwal hari ini (untuk pengumuman di kiosk)
   availableMonths: string[]; // siklus yg ada datanya (untuk filter historis), terbaru dulu
   rules: "v1" | "v2"; // aturan poin periode ini (v2 bila periode memuat hari ≥ RULES_V2_START)
   rulesV2Start: string | null; // tanggal mulai aturan v2 (null = belum diaktifkan)
@@ -374,8 +376,9 @@ export function computeScores(
   employees: Employee[],
   // month = kunci siklus "YYYY-MM" (default: siklus berjalan); programStart = cutoff reset;
   // resetDay = hari mulai siklus tiap bulan (1 = bulan kalender, mis. 23 = 23→22 bln berikutnya)
+  // scheme = skema periode bertahap (menimpa resetDay): jeda + periode baru dgn reset berbeda
   // rulesV2Start = tanggal mulai aturan v2 (tanpa check-in & koefisien); kosong = aturan v1
-  opts?: { month?: string; programStart?: string; resetDay?: number; rulesV2Start?: string }
+  opts?: { month?: string; programStart?: string; resetDay?: number; scheme?: PeriodScheme; rulesV2Start?: string }
 ): ScoreResult {
   const v2Start = normalizeRulesStart(opts?.rulesV2Start);
   // RESET cutoff: abaikan tap sebelum PROGRAM_START. Data lama TETAP di DB, hanya
@@ -393,19 +396,22 @@ export function computeScores(
       .map((e) => e.id)
   );
   taps = taps.filter((t) => namedIds.has(t.e));
-  // PERIODE = siklus yang reset tiap tanggal `resetDay` (mis. 23 → 22 bln berikutnya).
-  // resetDay=1 → identik bulan kalender. targetCycle default = siklus berjalan (WIB).
+  // PERIODE = siklus menurut skema: sebelum `newStart` reset tiap `resetDay` (mis. 23 → 22 bln
+  // berikutnya), sejak `newStart` reset tiap `newResetDay`. Masa JEDA tidak dihitung sama sekali.
   const resetDay = Math.min(28, Math.max(1, Math.floor(opts?.resetDay || 1)));
+  const scheme = opts?.scheme ?? simpleScheme(resetDay);
+  taps = taps.filter((t) => !inPause(dateKey(t.t), scheme));
   const nowWibM = new Date(Date.now() + 7 * 3600 * 1000);
   const todayStr = `${nowWibM.getUTCFullYear()}-${String(nowWibM.getUTCMonth() + 1).padStart(2, "0")}-${String(nowWibM.getUTCDate()).padStart(2, "0")}`;
-  const currentCycle = cycleKeyOf(todayStr, resetDay);
+  // saat jeda, "periode berjalan" = periode terakhir sebelum jeda (hasil akhir dibekukan)
+  const currentCycle = currentPeriodKey(todayStr, scheme);
   const targetMonth = opts?.month || currentCycle; // "kunci" siklus (bulan tempat siklus dimulai)
-  const { start: periodStart, end: periodEnd } = cycleWindow(targetMonth, resetDay);
+  const { start: periodStart, end: periodEnd } = periodWindow(targetMonth, scheme);
   // "sekarang" dalam jam WIB (naive-as-UTC) untuk deteksi sesi berjalan
   const nowMsWib = Date.now() + 7 * 3600 * 1000;
   const LIVE_WINDOW_MS = 120 * 1000; // tap terakhir ≤ 2 menit → dianggap sesi sedang berjalan
   // daftar siklus yg ADA datanya (untuk dropdown historis), terbaru dulu
-  const availableMonths = Array.from(new Set(taps.filter((t) => t.kind === "stair").map((t) => cycleKeyOf(dateKey(t.t), resetDay)))).sort().reverse();
+  const availableMonths = Array.from(new Set(taps.filter((t) => t.kind === "stair").map((t) => periodKeyOf(dateKey(t.t), scheme)))).sort().reverse();
   // batasi seluruh perhitungan ke PERIODE (siklus) terpilih
   const monthTaps = taps.filter((t) => { const d = dateKey(t.t); return d >= periodStart && d <= periodEnd; });
   const stairTaps = monthTaps.filter((t) => t.kind === "stair");
@@ -666,7 +672,9 @@ export function computeScores(
     month: targetMonth,
     periodStart,
     periodEnd,
-    resetDay,
+    resetDay: scheme.resetDay,
+    scheme,
+    phase: schedulePhase(todayStr, scheme),
     availableMonths,
     rules: isV2Day(periodEnd, v2Start) ? "v2" : "v1",
     rulesV2Start: v2Start,
@@ -723,11 +731,16 @@ export interface RecapRow {
 export function computeRangeRecap(
   taps: Tap[],
   employees: Employee[],
-  opts: { from: string; to: string; programStart?: string; rulesV2Start?: string }
+  opts: { from: string; to: string; programStart?: string; rulesV2Start?: string; scheme?: PeriodScheme }
 ): { rows: RecapRow[]; from: string; to: string; totals: { participants: number; upFloors: number; downFloors: number; stairSteps: number; points: number; liftAvoided: number } } {
   const epoch = normalizeEpoch(opts.programStart);
   if (epoch) taps = taps.filter((t) => t.t >= epoch);
   const v2Start = normalizeRulesStart(opts.rulesV2Start);
+  // masa jeda tidak dihitung (sama dengan dashboard)
+  if (opts.scheme) {
+    const sc = opts.scheme;
+    taps = taps.filter((t) => !inPause(dateKey(t.t), sc));
+  }
   // buang kartu tak dikenal (nama kosong / nama = id)
   const namedIds = new Set(
     employees.filter((e) => {

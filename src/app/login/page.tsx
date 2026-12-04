@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CREDENTIALS, setAuth } from "@/lib/auth";
 import { Lock, User, Loader2, ShieldCheck } from "lucide-react";
 
 export default function LoginPage() {
@@ -12,21 +11,27 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const submit = (e: React.FormEvent) => {
+  // kredensial diperiksa di SERVER (/api/login); sesi disimpan sebagai cookie HttpOnly bertanda tangan
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
-    // simulasi kecil biar terasa "login"
-    setTimeout(() => {
-      if (username.trim() === CREDENTIALS.username && password === CREDENTIALS.password) {
-        setAuth();
+    try {
+      const res = await fetch("/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username, password }),
+      });
+      if (res.ok) {
         router.replace("/");
         router.refresh();
-      } else {
-        setError("Username atau password salah.");
-        setLoading(false);
+        return;
       }
-    }, 350);
+      setError("Username atau password salah.");
+    } catch {
+      setError("Gagal terhubung ke server. Coba lagi.");
+    }
+    setLoading(false);
   };
 
   return (
@@ -98,11 +103,6 @@ export default function LoginPage() {
             {loading ? "Memproses…" : "Masuk"}
           </button>
 
-          <div className="mt-4 rounded-lg bg-muted/60 px-3 py-2 text-[11px] text-muted-foreground">
-            <span className="font-medium text-foreground">Demo login</span> — username{" "}
-            <code className="rounded bg-background px-1 font-mono">admin</code> · password{" "}
-            <code className="rounded bg-background px-1 font-mono">pln2026</code>
-          </div>
         </form>
 
         <p className="mt-4 text-center text-[10px] text-muted-foreground/70">
