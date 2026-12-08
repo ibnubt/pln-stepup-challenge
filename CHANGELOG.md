@@ -10,7 +10,9 @@ Tiap versi punya git tag `vX.Y.Z`. Cara rilis dan rollback ada di README bagian 
 
 ## [Belum dirilis]
 
-Rencana nomor: 2.0.0 (aturan poin berubah, angka tidak sebanding dengan periode sebelumnya). Build uji di DEV: 2.0.0-rc.2.
+## [2.0.0] - 2026-12-08
+
+Versi mayor karena aturan poin berubah mulai 1 Jan 2027 (angka tidak sebanding dengan periode sebelumnya). Diuji di DEV sebagai 1.1.0-rc.1 sampai 2.0.0-rc.2.
 
 ### Jadwal program
 - Periode 23 Nov sampai 22 Des 2026 adalah periode terakhir dengan aturan lama. Setelah 22 Des 23.59 hasilnya dibekukan.
