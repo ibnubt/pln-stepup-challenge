@@ -39,6 +39,7 @@ services:
       ADMIN_USER: ${ADMIN_USER:-}                         # login dashboard (kosong = admin)
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}                 # WAJIB diisi di .env; kosong = password lama
       AUTH_SECRET: ${AUTH_SECRET:-}                       # kunci tanda tangan sesi (teks acak panjang)
+      CLOCK_FIX_UNTIL: ${CLOCK_FIX_UNTIL:-}               # isi waktu vendor membetulkan jam reader GD 1 (kosong = koreksi +12 jam tetap jalan)
     ports:
       - "${WEB_PORT:-3000}:3000"   # set WEB_PORT di .env bila port host bentrok
     restart: unless-stopped

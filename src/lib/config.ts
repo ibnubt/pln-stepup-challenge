@@ -41,6 +41,31 @@ export const levelIndex = (l: Level | string) => LEVELS.indexOf(l as Level);
 // Tanpa menulis ke DB; aman bila reader sudah dibetulkan (tak ada lagi nomor seperti ini).
 export const CARD_FC_OFFSETS = [57 * 65536]; // 3.735.552
 
+// ---- Koreksi jam reader ----
+// Reader Gedung 1 LT1, LT2, LT3, LT7 mencatat jam 12 jam di belakang sejak dipasang (22 Nov 2026):
+// tap Senin pagi tercatat Minggu malam; 96% tap tercatat di luar jam 07-17 (reader lain sekitar 17%).
+// Saat data dibaca, jam tap reader ini ditambah `offsetHours` bila jam tercatat di [from, until).
+// `until` = waktu vendor membetulkan jam (null = masih salah); bisa ditimpa env CLOCK_FIX_UNTIL.
+export interface ClockFix {
+  devices: string[];
+  offsetHours: number;
+  from: string; // "YYYY-MM-DDTHH:mm:ss" (jam tercatat)
+  until: string | null;
+}
+export const CLOCK_FIXES: ClockFix[] = [
+  {
+    devices: [
+      "GD 1 TANGGA DARURAT TIMUR LT 1",
+      "GD 1 TANGGA DARURAT TIMUR LT 2",
+      "GD 1 TANGGA DARURAT TIMUR LT 3",
+      "GD 1 TANGGA DARURAT TIMUR LT 7",
+    ],
+    offsetHours: 12,
+    from: "2026-11-21T00:00:00",
+    until: null,
+  },
+];
+
 // ---- Gedung ----
 // Gedung ditentukan dari nama reader (taps.device = sourcename). Sesi naik/turun dideteksi
 // PER GEDUNG (tap Gedung 1 LT3 lalu Gedung Utama LT4 bukan satu perjalanan).

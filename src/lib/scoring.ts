@@ -12,6 +12,8 @@ import {
   tierFor,
   buildingOf,
   CARD_FC_OFFSETS,
+  CLOCK_FIXES,
+  type ClockFix,
   levelFor,
   IMPACT,
   CHECKPOINT_MIN_IDX,
@@ -356,6 +358,25 @@ export function resolveCardAliases(taps: Tap[], employees: Employee[]): Tap[] {
   }
   if (!alias.size) return taps;
   return taps.map((t) => (alias.has(t.e) ? { ...t, e: alias.get(t.e)! } : t));
+}
+
+/**
+ * Koreksi jam reader yang salah (lihat CLOCK_FIXES): jam tap dari reader terdaftar digeser
+ * `offsetHours` bila jam tercatat di [from, until). `untilOverride` ("YYYY-MM-DD HH:MM") menimpa
+ * `until` semua aturan (dari env CLOCK_FIX_UNTIL, diisi setelah vendor membetulkan jam).
+ */
+export function applyClockFixes(taps: Tap[], untilOverride?: string, fixes: ClockFix[] = CLOCK_FIXES): Tap[] {
+  const until = normalizeEpoch(untilOverride);
+  const rules = fixes.map((f) => ({ ...f, devices: new Set(f.devices), until: until ?? f.until }));
+  if (!rules.length) return taps;
+  return taps.map((t) => {
+    for (const r of rules) {
+      if (!r.devices.has(t.dev) || t.t < r.from || (r.until && t.t >= r.until)) continue;
+      const shifted = new Date(Date.parse(`${t.t}Z`) + r.offsetHours * 3600 * 1000).toISOString().slice(0, 19);
+      return { ...t, t: shifted };
+    }
+    return t;
+  });
 }
 
 /**

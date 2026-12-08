@@ -1,6 +1,6 @@
 import tapsRaw from "@/data/taps.json";
 import employeesRaw from "@/data/employees.json";
-import { computeScores, computeRangeRecap, resolveCardAliases, type Tap, type Employee } from "./scoring";
+import { computeScores, computeRangeRecap, resolveCardAliases, applyClockFixes, type Tap, type Employee } from "./scoring";
 import { periodScheme, rulesV2Start } from "./schedule";
 
 // Sumber data:
@@ -35,6 +35,7 @@ async function loadRaw() {
     employees = employeesRaw as Employee[];
   }
   taps = resolveCardAliases(taps, employees); // pulihkan tap reader salah format kartu (L9 Tengah)
+  taps = applyClockFixes(taps, process.env.CLOCK_FIX_UNTIL); // jam reader GD 1 LT1/2/3/7 tertinggal 12 jam
   rawCache = { at: Date.now(), taps, employees };
   return rawCache;
 }

@@ -10,7 +10,7 @@ Tiap versi punya git tag `vX.Y.Z`. Cara rilis dan rollback ada di README bagian 
 
 ## [Belum dirilis]
 
-Rencana nomor: 2.0.0 (aturan poin berubah, angka tidak sebanding dengan periode sebelumnya). Build uji di DEV: 2.0.0-rc.1.
+Rencana nomor: 2.0.0 (aturan poin berubah, angka tidak sebanding dengan periode sebelumnya). Build uji di DEV: 2.0.0-rc.2.
 
 ### Jadwal program
 - Periode 23 Nov sampai 22 Des 2026 adalah periode terakhir dengan aturan lama. Setelah 22 Des 23.59 hasilnya dibekukan.
@@ -40,7 +40,10 @@ Rencana nomor: 2.0.0 (aturan poin berubah, angka tidak sebanding dengan periode 
 
 ### Perbaikan data
 - Reader "L9 Tangga Darurat Tengah" sejak 23 Nov 2026 mengirim nomor kartu yang masih bercampur facility code 57 (nomor = kartu asli + 3.735.552), sehingga semua tap LT9 Gedung Utama terbaca sebagai kartu tak dikenal dan dibuang. Saat data dibaca, nomor itu sekarang dipetakan kembali ke pemilik kartunya (`CARD_FC_OFFSETS` di config). Database tidak diubah. Pada data 23 sampai 27 Nov: 540 tap pulih, 104 pegawai bertambah poinnya, tidak ada yang berkurang. 10 dari 110 nomor cocok ke lebih dari satu data pegawai (identitas ganda); dipilih yang tap terakhirnya paling baru, jadi bisa salah orang.
-- Tap yang jam-nya lebih tua dari titik sync sekarang ikut tertarik. Tap reader Gedung 1 LT1, LT2, LT3, LT7 terlewat di PROD (3, 2, 1, 1 tap, padahal di ACM ada 184, 78, 100, 51; dibuktikan di DEV yang ditarik ulang sejak 22 Nov dari sumber yang sama). Penyebabnya BELUM pasti: tap masuk ACM terlambat, atau jam reader tertinggal 12 jam (indikasi: satu sesi 22 Nov urutannya LT8 17.27, LT7 05.28, LT6 17.29). Bila jam reader salah, tap tetap tersimpan dengan jam yang salah dan perlu dibetulkan di reader. Sync sekarang memindai ulang `SYNC_RESCAN_HOURS` (default 72) jam terakhir tiap `SYNC_RESCAN_MIN` (default 15) menit dan saat start, tanpa dobel. Data yang lebih tua dari 72 jam perlu ditarik ulang sekali (mundurkan `sync_state`).
+- Tap yang jam-nya lebih tua dari titik sync sekarang ikut tertarik. Tap reader Gedung 1 LT1, LT2, LT3, LT7 terlewat di PROD (3, 2, 1, 1 tap, padahal di ACM ada 184, 78, 100, 51; dibuktikan di DEV yang ditarik ulang sejak 22 Nov dari sumber yang sama). Penyebabnya jam keempat reader itu tertinggal 12 jam (lihat butir berikut): tapnya selalu tercatat lebih tua dari titik sync sehingga terlewat. Pindai ulang menangkapnya kembali. Sync sekarang memindai ulang `SYNC_RESCAN_HOURS` (default 72) jam terakhir tiap `SYNC_RESCAN_MIN` (default 15) menit dan saat start, tanpa dobel. Data yang lebih tua dari 72 jam perlu ditarik ulang sekali (mundurkan `sync_state`).
+
+- Jam reader Gedung 1 LT1, LT2, LT3, LT7 tertinggal 12 jam sejak dipasang 22 Nov 2026. Data DEV 14 hari: 96% tap keempat reader tercatat di luar jam 07 sampai 17 (reader Gedung 1 lain sekitar 17%); tap Senin pagi tercatat Minggu malam. Akibatnya tap jatuh ke hari yang salah (peta "Minggu ini" LT7 bisa kosong) dan perjalanan yang melewati lantai itu terputus. Saat data dibaca, jam tap keempat reader ditambah 12 jam (`CLOCK_FIXES` di config). Database tidak diubah. Setelah vendor membetulkan jam, isi `CLOCK_FIX_UNTIL` dengan waktu perbaikannya.
+- Catatan temuan: pada contoh sesi nyata 22 Nov, jeda antarlantai 92 sampai 98 detik, di atas batas 90 detik, sehingga sesi itu tetap terputus walau jam sudah dikoreksi. Batas 90 detik tidak diubah di rilis ini.
 
 ### Tampilan
 - Kartu "Aturan Reward", tooltip Total Poin, detail pegawai, dan halaman metodologi mengikuti aturan periode yang dipilih. Untuk aturan v2: tanpa label check-in, tanpa koefisien, dan tabel badge menggantikan tabel koefisien. Aturan lama tetap terdokumentasi di metodologi.

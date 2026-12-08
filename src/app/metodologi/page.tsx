@@ -140,6 +140,7 @@ export default async function MetodologiPage() {
           <Row k="Reader tangga" v="Gedung Utama: Tangga Darurat Tengah, 18 reader (B2–LT16) · Gedung 1: Tangga Darurat Timur, 9 reader (LT1–LT9). Gedung ditentukan dari nama reader (diawali &quot;GD 1&quot; = Gedung 1)" />
           <Row k="Periode (rentang data)" v={periodeTxt} />
           <Row k="Data dikecualikan" v="kartu tak dikenal / belum enroll (nama kosong atau nama = nomor kartu) — TIDAK dihitung & TIDAK ditampilkan di leaderboard, KPI, maupun peta" />
+          <Row k="Koreksi data reader" v="Reader L9 Tengah (sejak 23 Nov 2026) mengirim nomor kartu bercampur facility code 57; nomor dikembalikan ke pemilik kartunya. Reader Gedung 1 LT1, LT2, LT3, LT7 mencatat jam 12 jam di belakang; jam tapnya ditambah 12 jam. Koreksi dilakukan saat data dibaca, data asli di database tidak diubah." />
           <p className="pt-1">
             Model gedung: <b className="text-foreground">{gedung}</b>. Kode lantai sama di kedua gedung; sesi dan peta
             lantai dipisah per gedung, poin dan leaderboard digabung.
