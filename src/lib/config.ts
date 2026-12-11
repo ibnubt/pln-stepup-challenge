@@ -121,6 +121,12 @@ export const POINTS_DOWN_PER_FLOOR = 50;
 // ---- Validasi sesi tangga (anti-curang) ----
 export const SEC_PER_FLOOR_MIN = 4;
 export const SEC_PER_FLOOR_MAX = 90;
+// Tap ganda: tap berulang di lantai yang SAMA dengan jeda <= DUP_TAP_SEC dari tap sebelumnya
+// dianggap satu tap (reader membaca kartu dua kali / pengguna menempel ulang). Tanpa ini,
+// perjalanan terpotong (LT1->LT3 + LT3->LT12) dan check-in LT1->LT4 gagal -> poin hari itu 0.
+export const DUP_TAP_SEC = 30;
+// Berlaku untuk tap mulai tanggal ini; periode sebelumnya tetap seperti yang sudah diumumkan.
+export const DUP_TAP_FROM = "2026-11-23";
 
 // ============================================================================
 // TIER / LEVEL

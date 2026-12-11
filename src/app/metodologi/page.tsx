@@ -9,6 +9,7 @@ import {
   TIERS,
   SEC_PER_FLOOR_MIN,
   SEC_PER_FLOOR_MAX,
+  DUP_TAP_SEC,
   CHECKPOINT_ZONE,
   IMPACT,
   BUILDINGS,
@@ -165,6 +166,7 @@ export default async function MetodologiPage() {
               <tr className="border-b border-border/50"><td className="py-1.5 pr-3">Lantai bersebelahan</td><td>|Δlantai| = 1</td></tr>
               <tr className="border-b border-border/50"><td className="py-1.5 pr-3">Jeda wajar</td><td className="tabular">{SEC_PER_FLOOR_MIN}–{SEC_PER_FLOOR_MAX} detik antar-tap</td></tr>
               <tr className="border-b border-border/50"><td className="py-1.5 pr-3">Arah konsisten</td><td>semua naik ATAU semua turun</td></tr>
+              <tr className="border-b border-border/50"><td className="py-1.5 pr-3">Tap ganda</td><td className="tabular">tap berulang di lantai yang sama dalam {DUP_TAP_SEC} detik dihitung satu tap (sejak 23 Nov 2026)</td></tr>
               <tr><td className="py-1.5 pr-3">Minimal panjang</td><td>≥ 2 tap (≥ 1 lantai)</td></tr>
             </tbody>
           </table>

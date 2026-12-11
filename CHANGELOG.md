@@ -10,6 +10,13 @@ Tiap versi punya git tag `vX.Y.Z`. Cara rilis dan rollback ada di README bagian 
 
 ## [Belum dirilis]
 
+## [2.0.1] - 2026-12-11
+
+### Perbaikan
+- Tap ganda memotong perjalanan. Reader sering mencatat kartu dua kali di lantai yang sama dalam beberapa detik (mis. LT3 06.50.49 dan 06.50.57). Tap kedua memutus sesi (LT1 ke LT3 lalu LT3 ke LT12), sehingga check-in LT1 sampai LT4 tidak terpenuhi dan semua sesi hari itu bernilai 0 sampai ada perjalanan tanpa tap ganda. Kasus yang dilaporkan: poin Hadi Muliadi tidak bertambah sepanjang pagi 11 Des.
+- Sekarang tap berulang di lantai yang sama dengan jeda paling lama 30 detik (`DUP_TAP_SEC`) dihitung satu tap. Berlaku untuk tap mulai 23 Nov 2026 (`DUP_TAP_FROM`), sehingga arsip periode sebelumnya tidak berubah.
+- Dampak pada data 23 sampai 27 Nov: 42 peserta poinnya naik, tidak ada yang turun; 16 hari milik 15 peserta yang sebelumnya 0 poin kini terhitung; peserta berpoin 102 menjadi 107; jumlah sesi (Perjalanan Lift Dihindari) 1.078 menjadi 896 karena perjalanan tidak lagi terpecah; urutan 5 besar tidak berubah.
+
 ## [2.0.0] - 2026-12-08
 
 Versi mayor karena aturan poin berubah mulai 1 Jan 2027 (angka tidak sebanding dengan periode sebelumnya). Diuji di DEV sebagai 1.1.0-rc.1 sampai 2.0.0-rc.2.

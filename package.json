@@ -1,6 +1,6 @@
 {
   "name": "wellness-pln-dashboard",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
   "description": "PLN Wellness — Command Center dashboard program Naik Tangga (stair-use gamification).",
   "scripts": {

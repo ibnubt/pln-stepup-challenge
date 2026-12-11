@@ -14,6 +14,8 @@ import {
   CARD_FC_OFFSETS,
   CLOCK_FIXES,
   type ClockFix,
+  DUP_TAP_SEC,
+  DUP_TAP_FROM,
   levelFor,
   IMPACT,
   CHECKPOINT_MIN_IDX,
@@ -35,6 +37,7 @@ export interface Tap {
   lvl: string;
   dev: string;
   kind: "stair" | "lift";
+  tl?: string; // jam tap TERAKHIR bila beberapa tap ganda di lantai yang sama digabung
 }
 
 export interface Employee {
@@ -112,7 +115,7 @@ function detectSessions(stairTaps: Tap[]): Omit<Session, "koef" | "points" | "co
       const prev = stairTaps[j - 1];
       const now = stairTaps[j];
       const di = levelIndex(now.lvl) - levelIndex(prev.lvl);
-      const gap = (ms(now.t) - ms(prev.t)) / 1000;
+      const gap = (ms(now.t) - ms(prev.tl ?? prev.t)) / 1000; // jeda dari tap terakhir di lantai sebelumnya
       const stepOk = Math.abs(di) === 1 && gap >= SEC_PER_FLOOR_MIN && gap <= SEC_PER_FLOOR_MAX;
       const dirOk = dir === 0 || Math.sign(di) === dir;
       if (stepOk && dirOk) {
@@ -152,7 +155,7 @@ function detectSessions(stairTaps: Tap[]): Omit<Session, "koef" | "points" | "co
         const prev = stairTaps[j - 1];
         const now = stairTaps[j];
         const di = levelIndex(now.lvl) - levelIndex(prev.lvl);
-        const gap = (ms(now.t) - ms(prev.t)) / 1000;
+        const gap = (ms(now.t) - ms(prev.tl ?? prev.t)) / 1000; // jeda dari tap terakhir di lantai sebelumnya
         if (Math.abs(di) === 1 && gap >= SEC_PER_FLOOR_MIN && gap <= SEC_PER_FLOOR_MAX && Math.sign(di) !== dir) {
           nextI = j - 1; // bagikan tap puncak
         }
@@ -205,10 +208,29 @@ function scoreDay(daySessions: Omit<Session, "koef" | "points" | "counted">[], v
   return scored;
 }
 
+/**
+ * Gabungkan tap ganda: tap di lantai yang sama dengan jeda <= DUP_TAP_SEC dari tap sebelumnya
+ * (urutan waktu, satu gedung) menjadi satu tap; jam tap terakhir disimpan di `tl` untuk hitung jeda.
+ */
+export function collapseDuplicateTaps(taps: Tap[], windowSec = DUP_TAP_SEC): Tap[] {
+  const out: Tap[] = [];
+  for (const t of taps) {
+    const last = out[out.length - 1];
+    if (last && last.lvl === t.lvl && (ms(t.t) - ms(last.tl ?? last.t)) / 1000 <= windowSec) {
+      last.tl = t.t;
+      continue;
+    }
+    out.push({ ...t });
+  }
+  return out;
+}
+
 /** Sesi 1 pegawai dalam 1 hari: deteksi PER GEDUNG, lalu diskor bersama (check-in/koef v1 lintas gedung). */
-function scoreEmpDay(dayTaps: Tap[], v2: boolean): Session[] {
+function scoreEmpDay(dayTaps: Tap[], v2: boolean, dedupe = false): Session[] {
   const raw: Omit<Session, "koef" | "points" | "counted">[] = [];
-  for (const [, bts] of groupBy(dayTaps, (t) => buildingOf(t.dev))) raw.push(...detectSessions(bts));
+  for (const [, bts] of groupBy(dayTaps, (t) => buildingOf(t.dev))) {
+    raw.push(...detectSessions(dedupe ? collapseDuplicateTaps(bts) : bts));
+  }
   return scoreDay(raw, v2);
 }
 
@@ -445,7 +467,7 @@ export function computeScores(
     const sorted = [...ts].sort((a, b) => (a.t < b.t ? -1 : 1));
     const byDay = groupBy(sorted, (t) => dateKey(t.t));
     for (const [date, dts] of byDay) {
-      allSessions.push(...scoreEmpDay(dts, isV2Day(date, v2Start)));
+      allSessions.push(...scoreEmpDay(dts, isV2Day(date, v2Start), date >= DUP_TAP_FROM));
     }
   }
 
@@ -783,7 +805,7 @@ export function computeRangeRecap(
     const sorted = [...ts].sort((a, b) => (a.t < b.t ? -1 : 1));
     const sessions: Session[] = [];
     for (const [date, dts] of groupBy(sorted, (t) => dateKey(t.t))) {
-      sessions.push(...scoreEmpDay(dts, isV2Day(date, v2Start)));
+      sessions.push(...scoreEmpDay(dts, isV2Day(date, v2Start), date >= DUP_TAP_FROM));
     }
     if (sessions.length === 0) continue;
     const counted = sessions.filter((s) => s.counted);
